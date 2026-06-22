@@ -1,44 +1,63 @@
-# [Project name]
+# ScanRadar
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A police scanner mobile app (iOS + Android) that streams live and historical audio from scanrad.io, with AI-powered keyword watch alerts.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — run the API server (port 8080)
+- `pnpm --filter @workspace/mobile run dev` — run Expo mobile app
 - `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Mobile: Expo 54 + React Native 0.81, expo-router, expo-audio
+- API: Express 5 (proxy for scanrad.io to bypass CORS)
+- State: AsyncStorage (local only, no database needed)
+- AI: OpenRouter via `OPENROUTER_API_KEY` secret
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/mobile/` — Expo React Native app
+  - `app/(tabs)/index.tsx` — Scanner screen (transmission list)
+  - `app/(tabs)/keywords.tsx` — Keyword watch configuration
+  - `app/(tabs)/alerts.tsx` — Triggered alerts list
+  - `app/(tabs)/settings.tsx` — Settings
+  - `app/channel-picker.tsx` — Channel selection modal
+  - `app/alert-detail.tsx` — Alert detail with transcription
+  - `context/ScannerContext.tsx` — Global state (channels, decodes, keywords, alerts)
+  - `context/PlayerContext.tsx` — expo-audio player state
+  - `components/PlayerBar.tsx` — Persistent audio player bar
+  - `lib/ai.ts` — OpenRouter transcription + AI keyword matching
+  - `lib/revenuecat.tsx` — RevenueCat stub (pending connection)
+- `artifacts/api-server/src/routes/scanrad.ts` — Proxy routes for scanrad.io API
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- **CORS proxy**: scanrad.io blocks direct browser requests. All API calls go through `/api/scanrad/*` on the Express server, which proxies to scanrad.io.
+- **Unix timestamps**: scanrad.io's `/decodeindex/{channel}` API requires unix epoch seconds for `after`/`before` params, not ISO strings.
+- **Audio URLs**: Live stream = `https://scanrad.io/c/{channel}/scanradio.mp3`; Historical = `https://scanrad.io/c/{channel}/decode?playfrom={timestamp}`
+- **expo-audio**: Using `expo-audio` (not deprecated `expo-av`) for audio playback with background audio mode enabled.
+- **No database**: All state persisted locally via AsyncStorage.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Browse 150+ radio channels (police, fire, marine, etc.) from the Santa Cruz / Bay Area region
+- View timestamped transmission history by date/channel
+- Play live stream or historical recordings with a persistent player bar
+- Add keywords to watch list; AI semantic matching via OpenRouter detects related phrases
+- Alerts screen captures matched transmissions; detail screen shows transcription
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- No emojis in UI
+- Dark theme (navy/amber color scheme)
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Metro bundler crashes if pnpm install runs while Metro is watching — `_tmp_*` dirs inside pnpm packages cause the watcher to fail. Always restart the mobile workflow after installing packages.
+- The scanrad.io `decodeindex` API returns 400 for ISO date strings — must pass unix timestamps.
+- RevenueCat integration is stubbed (`lib/revenuecat.tsx`) until the user connects their RevenueCat account.
 
 ## Pointers
 

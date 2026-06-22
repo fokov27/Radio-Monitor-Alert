@@ -54,5 +54,16 @@
     "typescript": "~5.9.2",
     "zod": "catalog:",
     "zod-validation-error": "^3.4.0"
+  },
+  "dependencies": {
+    "expo-audio": "^56.0.12",
+    "expo-av": "^16.0.8",
+    "expo-background-fetch": "^14.0.9",
+    "expo-file-system": "^19.0.23",
+    "expo-notifications": "^0.32.17",
+    "expo-sharing": "^14.0.8",
+    "expo-task-manager": "^14.0.9",
+    "react-native-maps": "1.20.1",
+    "react-native-purchases": "^10.4.0"
   }
 }

@@ -1,0 +1,2 @@
+- [ScanRadar scanrad.io API](scanradar-api.md) — key API quirks: unix timestamps for decodeindex, CORS proxy required, audio URL formats
+- [Metro pnpm tmp dirs](metro-pnpm-tmp.md) — Metro watcher crashes on _tmp_ dirs pnpm creates during install; always restart mobile workflow after installs
