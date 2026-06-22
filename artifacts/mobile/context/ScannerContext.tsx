@@ -44,6 +44,14 @@ export interface Alert {
   saved: boolean;
 }
 
+export const POLL_INTERVAL_OPTIONS = [
+  { label: "10s", value: 10 },
+  { label: "30s", value: 30 },
+  { label: "1 min", value: 60 },
+  { label: "5 min", value: 300 },
+  { label: "50 min", value: 3000 },
+] as const;
+
 interface ScannerContextValue {
   channels: Channel[];
   activeChannelId: number;
@@ -70,12 +78,13 @@ interface ScannerContextValue {
   setUseAiMatching: (v: boolean) => void;
   silenceThreshold: number;
   setSilenceThreshold: (v: number) => void;
+  pollInterval: number;
+  setPollInterval: (v: number) => void;
   fetchDecodes: (channelId: number, date: Date) => Promise<void>;
 }
 
 const ScannerContext = createContext<ScannerContextValue | null>(null);
 
-const SCANRAD_BASE = "https://scanrad.io";
 const API_BASE = "/api/scanrad";
 
 export function ScannerProvider({ children }: { children: React.ReactNode }) {
@@ -91,6 +100,7 @@ export function ScannerProvider({ children }: { children: React.ReactNode }) {
   const [isScanning, setIsScanning] = useState(false);
   const [useAiMatching, setUseAiMatching] = useState(true);
   const [silenceThreshold, setSilenceThreshold] = useState(5);
+  const [pollInterval, setPollIntervalState] = useState(30);
 
   useEffect(() => {
     loadPersistedData();
@@ -102,6 +112,12 @@ export function ScannerProvider({ children }: { children: React.ReactNode }) {
       fetchDecodes(activeChannelId, selectedDate);
     }
   }, [activeChannelId, selectedDate, channels.length]);
+
+  // Keep activeChannelName in storage so background task can read it
+  useEffect(() => {
+    const ch = channels.find((c) => c.channel === activeChannelId);
+    if (ch) AsyncStorage.setItem("activeChannelName", ch.name);
+  }, [activeChannelId, channels]);
 
   async function loadPersistedData() {
     try {
@@ -115,6 +131,8 @@ export function ScannerProvider({ children }: { children: React.ReactNode }) {
       if (ai) setUseAiMatching(JSON.parse(ai));
       const st = await AsyncStorage.getItem("silenceThreshold");
       if (st) setSilenceThreshold(Number(st));
+      const pi = await AsyncStorage.getItem("pollInterval");
+      if (pi) setPollIntervalState(Number(pi));
     } catch {}
   }
 
@@ -129,7 +147,6 @@ export function ScannerProvider({ children }: { children: React.ReactNode }) {
   async function fetchDecodes(channelId: number, date: Date) {
     setDecodesLoading(true);
     try {
-      // scanrad.io expects unix timestamps for after/before params
       const d = new Date(date);
       d.setHours(0, 0, 0, 0);
       const after = Math.floor(d.getTime() / 1000);
@@ -177,21 +194,27 @@ export function ScannerProvider({ children }: { children: React.ReactNode }) {
   }
 
   function addAlert(a: Alert) {
-    const updated = [a, ...alerts];
-    setAlerts(updated);
-    AsyncStorage.setItem("alerts", JSON.stringify(updated));
+    setAlerts((prev) => {
+      const updated = [a, ...prev].slice(0, 200);
+      AsyncStorage.setItem("alerts", JSON.stringify(updated));
+      return updated;
+    });
   }
 
   function dismissAlert(id: string) {
-    const updated = alerts.filter((a) => a.id !== id);
-    setAlerts(updated);
-    AsyncStorage.setItem("alerts", JSON.stringify(updated));
+    setAlerts((prev) => {
+      const updated = prev.filter((a) => a.id !== id);
+      AsyncStorage.setItem("alerts", JSON.stringify(updated));
+      return updated;
+    });
   }
 
   function saveAlert(id: string) {
-    const updated = alerts.map((a) => (a.id === id ? { ...a, saved: true } : a));
-    setAlerts(updated);
-    AsyncStorage.setItem("alerts", JSON.stringify(updated));
+    setAlerts((prev) => {
+      const updated = prev.map((a) => (a.id === id ? { ...a, saved: true } : a));
+      AsyncStorage.setItem("alerts", JSON.stringify(updated));
+      return updated;
+    });
   }
 
   const handleSetUseAiMatching = (v: boolean) => {
@@ -202,6 +225,11 @@ export function ScannerProvider({ children }: { children: React.ReactNode }) {
   const handleSetSilenceThreshold = (v: number) => {
     setSilenceThreshold(v);
     AsyncStorage.setItem("silenceThreshold", String(v));
+  };
+
+  const handleSetPollInterval = (v: number) => {
+    setPollIntervalState(v);
+    AsyncStorage.setItem("pollInterval", String(v));
   };
 
   return (
@@ -232,6 +260,8 @@ export function ScannerProvider({ children }: { children: React.ReactNode }) {
         setUseAiMatching: handleSetUseAiMatching,
         silenceThreshold,
         setSilenceThreshold: handleSetSilenceThreshold,
+        pollInterval,
+        setPollInterval: handleSetPollInterval,
         fetchDecodes,
       }}
     >
