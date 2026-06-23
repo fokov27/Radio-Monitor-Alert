@@ -67,8 +67,8 @@ export default function AlertDetailScreen() {
   async function handleShareText() {
     if (!transcription) return;
     try {
-      const uri = FileSystem.cacheDirectory + `alert_${alert.id}.txt`;
-      const content = `ScanRadar Alert\nKeyword: ${alert.keyword}\nChannel: ${alert.channelName}\nTime: ${new Date(alert.timestamp * 1000).toLocaleString()}\n\nTranscription:\n${transcription}`;
+      const uri = (FileSystem.cacheDirectory ?? "") + `alert_${alert!.id}.txt`;
+      const content = `ScanRadar Alert\nKeyword: ${alert!.keyword}\nChannel: ${alert!.channelName}\nTime: ${new Date(alert!.timestamp * 1000).toLocaleString()}\n\nTranscription:\n${transcription}`;
       await FileSystem.writeAsStringAsync(uri, content);
       await Sharing.shareAsync(uri, { mimeType: "text/plain" });
     } catch {}
