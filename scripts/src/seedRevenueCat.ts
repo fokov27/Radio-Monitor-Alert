@@ -26,7 +26,7 @@ import {
   type CreateProductData,
 } from "@replit/revenuecat-sdk";
 
-const PROJECT_NAME = "ScanRadar";
+const PROJECT_NAME = "ScanRad"; // matches existing project in RevenueCat
 
 const PRODUCT_IDENTIFIER = "scanradar_pro_monthly";
 const PLAY_STORE_PRODUCT_IDENTIFIER = "scanradar_pro_monthly:monthly";

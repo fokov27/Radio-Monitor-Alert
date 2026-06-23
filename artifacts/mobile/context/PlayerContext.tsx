@@ -27,11 +27,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setAudioModeAsync({
-      allowsRecordingIOS: false,
-      playsInSilentModeIOS: true,
-      staysActiveInBackground: true,
-      shouldDuckAndroid: true,
-      playThroughEarpieceAndroid: false,
+      playsInSilentMode: true,
+      interruptionMode: "duckOthers",
     }).catch(() => {});
   }, []);
 

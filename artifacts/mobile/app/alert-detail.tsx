@@ -14,7 +14,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import * as Sharing from "expo-sharing";
-import * as FileSystem from "expo-file-system";
+import { File as FSFile, Paths } from "expo-file-system";
 
 import { useColors } from "@/hooks/useColors";
 import { useScanner } from "@/context/ScannerContext";
@@ -67,15 +67,15 @@ export default function AlertDetailScreen() {
   async function handleShareText() {
     if (!transcription) return;
     try {
-      const uri = (FileSystem.cacheDirectory ?? "") + `alert_${alert!.id}.txt`;
+      const file = new FSFile(Paths.cache, `alert_${alert!.id}.txt`);
       const content = `ScanRadar Alert\nKeyword: ${alert!.keyword}\nChannel: ${alert!.channelName}\nTime: ${new Date(alert!.timestamp * 1000).toLocaleString()}\n\nTranscription:\n${transcription}`;
-      await FileSystem.writeAsStringAsync(uri, content);
-      await Sharing.shareAsync(uri, { mimeType: "text/plain" });
+      await file.write(content);
+      await Sharing.shareAsync(file.uri, { mimeType: "text/plain" });
     } catch {}
   }
 
   async function handleOpenMaps() {
-    if (!alert.location) return;
+    if (!alert?.location) return;
     const { lat, lng } = alert.location;
     const url = Platform.select({
       ios: `maps:0,0?q=${lat},${lng}`,
