@@ -34,4 +34,7 @@ externalPort = 3000
 [userenv]
 
 [userenv.shared]
-EXPO_PUBLIC_OPENROUTER_API_KEY = ""
+
+[userenv.development]
+
+[userenv.production]
