@@ -12,8 +12,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { transcribeAudio, analyzeKeywordMatch } from "./ai";
 import { fireKeywordAlert } from "./notifications";
 import type { Alert, Channel, DecodeEntry, Keyword } from "@/context/ScannerContext";
-
-const API_BASE = "/api/scanrad";
+import { SCANRAD_API_BASE } from "./api-base";
 const LAST_SEEN_KEY = "scanner_last_seen_ts";
 
 export interface ScanResult {
@@ -40,7 +39,7 @@ export async function saveLastSeenTimestamp(ts: number) {
  */
 async function fetchNewDecodes(channelId: number, afterTs: number): Promise<DecodeEntry[]> {
   const now = Math.floor(Date.now() / 1000);
-  const url = `${API_BASE}/decodeindex/${encodeURIComponent(channelId)}?after=${afterTs}&before=${now}`;
+  const url = `${SCANRAD_API_BASE}/decodeindex/${encodeURIComponent(channelId)}?after=${afterTs}&before=${now}`;
   try {
     const res = await fetch(url);
     if (!res.ok) return [];
@@ -84,8 +83,8 @@ export async function runScanCycle(opts: {
     if (decode.time <= lastSeenTs) continue;
     if (decode.time > maxTs) maxTs = decode.time;
 
-    // Build the audio URL for this specific transmission
-    const audioUrl = `https://scanrad.io/c/${channelId}/decode?playfrom=${decode.time}`;
+    // Build the audio URL for this specific transmission (via CORS proxy)
+    const audioUrl = `${SCANRAD_API_BASE}/playback/${channelId}/${decode.time}`;
 
     // Quick exact-match on any available text fields first (no API call needed)
     const rawText = [

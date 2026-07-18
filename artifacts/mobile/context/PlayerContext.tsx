@@ -1,7 +1,7 @@
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from "expo-audio";
-import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 
-const SCANRAD_BASE = "https://scanrad.io";
+import { SCANRAD_API_BASE } from "@/lib/api-base";
 
 interface PlayerContextValue {
   isPlaying: boolean;
@@ -39,14 +39,28 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }
   }, [player, shouldPlay]);
 
-  function playLive(channelId: number) {
-    const url = `${SCANRAD_BASE}/c/${channelId}/scanradio.mp3`;
-    setCurrentUrl(url);
-    setShouldPlay(true);
+  async function playLive(channelId: number) {
+    // scanrad.io has no continuous stream — "live" means: play the newest decode.
+    // Fetch the latest transmission from the last hour, then play it via /playback/.
+    try {
+      const now = Math.floor(Date.now() / 1000);
+      const oneHourAgo = now - 3600;
+      const res = await fetch(
+        `${SCANRAD_API_BASE}/decodeindex/${channelId}?after=${oneHourAgo}&before=${now}`
+      );
+      const decodes = await res.json();
+      if (Array.isArray(decodes) && decodes.length > 0) {
+        const latestTs: number = decodes[0].decode.time;
+        const url = `${SCANRAD_API_BASE}/playback/${channelId}/${latestTs}`;
+        setCurrentUrl(url);
+        setShouldPlay(true);
+      }
+    } catch {}
   }
 
   function playTimestamp(channelId: number, timestamp: number) {
-    const url = `${SCANRAD_BASE}/c/${channelId}/decode?playfrom=${timestamp}`;
+    // Route through the CORS proxy using scanrad.io's real /playback/ endpoint
+    const url = `${SCANRAD_API_BASE}/playback/${channelId}/${timestamp}`;
     setCurrentUrl(url);
     setShouldPlay(true);
   }

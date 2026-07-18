@@ -20,6 +20,7 @@ import { useColors } from "@/hooks/useColors";
 import { useScanner } from "@/context/ScannerContext";
 import { usePlayer } from "@/context/PlayerContext";
 import { transcribeAudio } from "@/lib/ai";
+import { SCANRAD_API_BASE } from "@/lib/api-base";
 
 export default function AlertDetailScreen() {
   const colors = useColors();
@@ -49,7 +50,7 @@ export default function AlertDetailScreen() {
   }
 
   const transcription = localTranscription ?? alert.transcription;
-  const audioUrl = `https://scanrad.io/c/${alert.channelId}/decode?playfrom=${alert.timestamp}`;
+  const audioUrl = `${SCANRAD_API_BASE}/playback/${alert.channelId}/${alert.timestamp}`;
 
   async function handleTranscribe() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);

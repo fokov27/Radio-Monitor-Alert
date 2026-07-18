@@ -102,7 +102,8 @@ export default function ScannerScreen() {
     setRefreshing(false);
   }
 
-  const isLivePlaying = isPlaying && currentUrl?.includes("scanradio.mp3");
+  // "Live" = the most recent decode playing via the live toggle
+  const isLivePlaying = isPlaying && isLive;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>

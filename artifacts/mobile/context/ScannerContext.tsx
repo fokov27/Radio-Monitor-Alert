@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import { SCANRAD_API_BASE } from "@/lib/api-base";
 
 export interface Channel {
   channel: number;
@@ -85,8 +86,6 @@ interface ScannerContextValue {
 
 const ScannerContext = createContext<ScannerContextValue | null>(null);
 
-const API_BASE = "/api/scanrad";
-
 export function ScannerProvider({ children }: { children: React.ReactNode }) {
   const [channels, setChannels] = useState<Channel[]>([]);
   const [activeChannelId, setActiveChannelIdState] = useState<number>(86);
@@ -138,7 +137,7 @@ export function ScannerProvider({ children }: { children: React.ReactNode }) {
 
   async function fetchChannels() {
     try {
-      const res = await fetch(`${API_BASE}/channellist`);
+      const res = await fetch(`${SCANRAD_API_BASE}/channellist`);
       const data: Channel[] = await res.json();
       setChannels(data);
     } catch {}
@@ -152,7 +151,7 @@ export function ScannerProvider({ children }: { children: React.ReactNode }) {
       const after = Math.floor(d.getTime() / 1000);
       d.setHours(23, 59, 59, 999);
       const before = Math.floor(d.getTime() / 1000);
-      const url = `${API_BASE}/decodeindex/${encodeURIComponent(channelId)}?after=${after}&before=${before}`;
+      const url = `${SCANRAD_API_BASE}/decodeindex/${encodeURIComponent(channelId)}?after=${after}&before=${before}`;
       const res = await fetch(url);
       const data: DecodeEntry[] = await res.json();
       setDecodes(Array.isArray(data) ? data : []);

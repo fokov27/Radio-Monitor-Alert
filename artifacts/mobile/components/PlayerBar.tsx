@@ -30,7 +30,10 @@ export function PlayerBar() {
 
   if (!currentUrl && !isLoading) return null;
 
-  const isLive = currentUrl?.includes("scanradio.mp3");
+  // currentUrl for live mode uses /playback/; for historical recordings it also does,
+  // but the scanner context's isLive flag tracks the intent.
+  const { isLive: scannerIsLive } = useScanner();
+  const isLive = scannerIsLive && isPlaying;
   const progress = duration > 0 ? position / duration : 0;
   const bottomPad = Platform.OS === "web" ? 34 + 60 : insets.bottom + 60;
 
