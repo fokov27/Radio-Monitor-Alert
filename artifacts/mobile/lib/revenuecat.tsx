@@ -1,14 +1,16 @@
-import React, { createContext, useContext } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import { Platform } from "react-native";
 import Purchases from "react-native-purchases";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Constants from "expo-constants";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const REVENUECAT_TEST_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY;
 const REVENUECAT_IOS_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
 const REVENUECAT_ANDROID_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY;
 
 export const REVENUECAT_ENTITLEMENT_IDENTIFIER = "pro";
+const DEV_PRO_KEY = "scanradar_dev_pro";
 
 function getRevenueCatApiKey(): string {
   if (!REVENUECAT_TEST_API_KEY || !REVENUECAT_IOS_API_KEY || !REVENUECAT_ANDROID_API_KEY) {
@@ -31,6 +33,16 @@ export function initializeRevenueCat() {
 }
 
 function useSubscriptionContext() {
+  // Dev mode bypass — lets you simulate Pro without a real store purchase
+  const [devPro, setDevProState] = useState(false);
+  useEffect(() => {
+    if (__DEV__) {
+      AsyncStorage.getItem(DEV_PRO_KEY).then((v) => {
+        if (v === "true") setDevProState(true);
+      });
+    }
+  }, []);
+
   const customerInfoQuery = useQuery({
     queryKey: ["rc", "customer-info"],
     queryFn: () => Purchases.getCustomerInfo(),
@@ -59,18 +71,32 @@ function useSubscriptionContext() {
   });
 
   const isSubscribed =
+    devPro ||
     customerInfoQuery.data?.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined;
+
+  async function enableDevPro() {
+    await AsyncStorage.setItem(DEV_PRO_KEY, "true");
+    setDevProState(true);
+  }
+
+  async function disableDevPro() {
+    await AsyncStorage.removeItem(DEV_PRO_KEY);
+    setDevProState(false);
+  }
 
   return {
     customerInfo: customerInfoQuery.data,
     offerings: offeringsQuery.data,
     isSubscribed,
+    devPro,
     isLoading: customerInfoQuery.isLoading || offeringsQuery.isLoading,
     purchase: purchaseMutation.mutateAsync,
     restore: restoreMutation.mutateAsync,
     isPurchasing: purchaseMutation.isPending,
     isRestoring: restoreMutation.isPending,
     purchaseError: purchaseMutation.error,
+    enableDevPro: __DEV__ ? enableDevPro : undefined,
+    disableDevPro: __DEV__ ? disableDevPro : undefined,
   };
 }
 

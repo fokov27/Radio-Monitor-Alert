@@ -75,7 +75,7 @@ function ConfirmModal({
 export default function PaywallScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { offerings, isSubscribed, isLoading, purchase, restore, isPurchasing, isRestoring } =
+  const { offerings, isSubscribed, isLoading, purchase, restore, isPurchasing, isRestoring, enableDevPro, devPro } =
     useSubscription();
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -272,6 +272,31 @@ export default function PaywallScreen() {
         <Text style={[styles.legal, { color: colors.mutedForeground }]}>
           Subscription auto-renews monthly. Cancel anytime in your App Store / Play Store account settings.
         </Text>
+
+        {/* Dev-mode bypass — only visible in development builds */}
+        {__DEV__ && enableDevPro && !devPro && (
+          <TouchableOpacity
+            style={[styles.devBtn, { borderColor: colors.border }]}
+            onPress={async () => {
+              await enableDevPro();
+              router.back();
+            }}
+          >
+            <Text style={[styles.devBtnText, { color: colors.mutedForeground }]}>
+              Dev: Simulate Pro subscription
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        {/* Show a note when offerings can't be loaded (Expo Go / web preview) */}
+        {!isLoading && !pkg && !devPro && (
+          <View style={[styles.errorBox, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+            <Ionicons name="information-circle-outline" size={16} color={colors.mutedForeground} />
+            <Text style={[styles.errorText, { color: colors.mutedForeground }]}>
+              In-app purchases require the installed app from the App Store or Play Store. Use the dev button above to test Pro features.
+            </Text>
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -337,6 +362,8 @@ const styles = StyleSheet.create({
   legal: { fontSize: 11, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 17 },
   subscribedTitle: { fontSize: 22, fontFamily: "Inter_700Bold" },
   subscribedSub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
+  devBtn: { alignItems: "center", padding: 10, borderRadius: 8, borderWidth: 1, marginTop: 4 },
+  devBtnText: { fontSize: 12, fontFamily: "Inter_400Regular" },
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.6)",

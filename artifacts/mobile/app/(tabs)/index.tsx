@@ -73,21 +73,19 @@ function DecodeRow({ item, index, onPress }: { item: DecodeEntry; index: number;
 export default function ScannerScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { channels, activeChannelId, setActiveChannelId, decodes, decodesLoading, selectedDate, setSelectedDate, isLive, setIsLive, fetchDecodes } = useScanner();
-  const { playLive, playTimestamp, isPlaying, isLoading, stop, currentUrl } = usePlayer();
+  const { channels, activeChannelId, setActiveChannelId, decodes, decodesLoading, selectedDate, setSelectedDate, fetchDecodes } = useScanner();
+  const { playLive, playTimestamp, isPlaying, isLoading, isLive, stop, currentUrl } = usePlayer();
   const [refreshing, setRefreshing] = useState(false);
 
   const activeChannel = channels.find((c) => c.channel === activeChannelId);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
-  async function handleLiveToggle() {
+  function handleLiveToggle() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (isLive && isPlaying) {
-      await stop();
-      setIsLive(false);
+      stop();
     } else {
-      setIsLive(true);
-      await playLive(activeChannelId);
+      playLive(activeChannelId);
     }
   }
 
@@ -102,8 +100,7 @@ export default function ScannerScreen() {
     setRefreshing(false);
   }
 
-  // "Live" = the most recent decode playing via the live toggle
-  const isLivePlaying = isPlaying && isLive;
+  const isLivePlaying = isLive && isPlaying;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -126,7 +123,7 @@ export default function ScannerScreen() {
           onPress={handleLiveToggle}
           activeOpacity={0.8}
         >
-          {isLoading && currentUrl?.includes("scanradio.mp3") ? (
+          {isLoading && isLive ? (
             <ActivityIndicator size="small" color={isLivePlaying ? "#fff" : colors.foreground} />
           ) : (
             <>

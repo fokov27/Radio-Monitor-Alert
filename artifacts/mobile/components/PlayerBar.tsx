@@ -15,6 +15,7 @@ import { useColors } from "@/hooks/useColors";
 import { usePlayer } from "@/context/PlayerContext";
 import { useScanner } from "@/context/ScannerContext";
 
+
 function formatDuration(ms: number): string {
   const s = Math.floor(ms / 1000);
   const m = Math.floor(s / 60);
@@ -24,16 +25,11 @@ function formatDuration(ms: number): string {
 export function PlayerBar() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { isPlaying, isLoading, currentUrl, position, duration, pause, resume, stop } = usePlayer();
+  const { isPlaying, isLoading, isLive, currentUrl, position, duration, pause, resume, stop } = usePlayer();
   const { channels, activeChannelId } = useScanner();
   const activeChannel = channels.find((c) => c.channel === activeChannelId);
 
   if (!currentUrl && !isLoading) return null;
-
-  // currentUrl for live mode uses /playback/; for historical recordings it also does,
-  // but the scanner context's isLive flag tracks the intent.
-  const { isLive: scannerIsLive } = useScanner();
-  const isLive = scannerIsLive && isPlaying;
   const progress = duration > 0 ? position / duration : 0;
   const bottomPad = Platform.OS === "web" ? 34 + 60 : insets.bottom + 60;
 
